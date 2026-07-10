@@ -8,16 +8,48 @@ public class Player : MonoBehaviour
     [SerializeField] float rotateSpeed;
     [SerializeField] Animator animator;
     [SerializeField] float jumpSpeed;
+    [SerializeField] float groundNormalYMin = 0.7f;
+    [SerializeField] float groundDamping = 8f;
+    [SerializeField] float airDamping = 0.5f;
 
     PlayerInput playerInput;
     Rigidbody rb;
     Vector3 rotateTarget;
+    bool isGrounded;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         playerInput = GetComponent<PlayerInput>();
         rb = GetComponent<Rigidbody>();
+        rb.sleepThreshold = -1;
+    }
+
+    private void FixedUpdate()
+    {
+        // 減衰を地上と空中で変える
+        if (isGrounded)
+        {
+            rb.linearDamping = groundDamping;
+        }
+        else
+        {
+            rb.linearDamping = airDamping;
+        }
+
+        // 物理計算中に接地判定を行うため、一旦ここで false にしておく
+        isGrounded = false;
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        foreach (var contact in collision.contacts)
+        {
+            if (contact.normal.y >= groundNormalYMin)
+            {
+                isGrounded = true;
+            }
+        }
     }
 
     // Update is called once per frame
@@ -58,7 +90,7 @@ public class Player : MonoBehaviour
         animator.SetFloat("MoveSpeed", velocityXZ.magnitude);
 
         // ジャンプ
-        if (playerInput.actions["Jump"].WasPressedThisFrame())
+        if (playerInput.actions["Jump"].WasPressedThisFrame()&& isGrounded)
         {
             Vector3 jumpVec = new Vector3(0, jumpSpeed, 0);
             rb.AddForce(jumpVec, ForceMode.VelocityChange);
