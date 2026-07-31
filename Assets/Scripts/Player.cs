@@ -4,7 +4,8 @@ using UnityEngine.InputSystem;
 public class Player : MonoBehaviour
 {
     [SerializeField] float speedMax;
-    [SerializeField] float accel;
+    [SerializeField] float groundaccel;
+    [SerializeField] float airaccel;
     [SerializeField] float rotateSpeed;
     [SerializeField] Animator animator;
     [SerializeField] float jumpSpeed;
@@ -63,15 +64,26 @@ public class Player : MonoBehaviour
 
         var cameraRight = playerInput.camera.transform.right;
 
-        var accelVec3D =
-            cameraDir * accelVec.y * accel
-            + cameraRight * accelVec.x * accel;
-        rb.AddForce(accelVec3D, ForceMode.Acceleration);
+        float currentaccel;
+
+        if (isGrounded)
+        {
+            currentaccel = groundaccel;
+        }
+        else
+        {
+            currentaccel = airaccel;
+        }
+
+        var groundaccelVec3D =
+            cameraDir * accelVec.y * currentaccel
+            + cameraRight * accelVec.x * groundaccel;
+        rb.AddForce(groundaccelVec3D, ForceMode.Acceleration);
 
         // プレイヤーの向きを変える
-        if(accelVec3D != Vector3.zero)
+        if(groundaccelVec3D != Vector3.zero)
         {
-            rotateTarget = accelVec3D.normalized;
+            rotateTarget = groundaccelVec3D.normalized;
         }
 
         // 前方向をコピーしておく
